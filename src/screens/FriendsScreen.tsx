@@ -19,39 +19,7 @@ import {
 } from "../services/api.service";
 import { colors } from "../constants/theme";
 import BottomTabBar from "../components/BottomTabBar";
-
-function getInitials(name: string): string {
-  return name?.slice(0, 2).toUpperCase() ?? "??";
-}
-
-function AvatarCircle({
-  name,
-  size = 36,
-  color = colors.primary,
-}: {
-  name: string;
-  size?: number;
-  color?: string;
-}) {
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: color + "25",
-        borderWidth: 1,
-        borderColor: color + "50",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Text style={{ fontSize: size * 0.3, fontWeight: "700", color }}>
-        {getInitials(name)}
-      </Text>
-    </View>
-  );
-}
+import Avatar from "../components/Avatar";
 
 export default function FriendsScreen({
   navigation,
@@ -386,7 +354,7 @@ export default function FriendsScreen({
                       padding: 10,
                     }}
                   >
-                    <AvatarCircle name={u.username} size={34} />
+                    <Avatar avatarUrl={u.avatarUrl} name={u.username} size={34} />
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <Text style={{ fontSize: 13, fontWeight: "600", color: colors.text }}>
                         @{u.username}
@@ -511,10 +479,17 @@ export default function FriendsScreen({
               alignItems: "center",
             }}
           >
-            <AvatarCircle
-              name={item.type === "received" || item.type === "sent"
-                ? (item as any).user?.username ?? "?"
-                : (item as any).username ?? "?"}
+            <Avatar
+              avatarUrl={
+                item.type === "received" || item.type === "sent"
+                  ? (item as any).user?.avatarUrl
+                  : (item as any).avatarUrl
+              }
+              name={
+                item.type === "received" || item.type === "sent"
+                  ? (item as any).user?.username ?? "?"
+                  : (item as any).username ?? "?"
+              }
               size={38}
               color={
                 item.type === "friend"

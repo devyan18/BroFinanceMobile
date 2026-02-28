@@ -17,10 +17,22 @@
         "EXPO_PUBLIC_API_URL": "https://brofinance.onrender.com/api/v1"
       }
     },
+    "pre-release": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://brofinance.onrender.com/api/v1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1036082982314-r31gtctp0cauj79c7ab3rq5ksd7apmr1.apps.googleusercontent.com"
+      },
+      "channel": "pre-release-1.1.0"
+    },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://brofinance.onrender.com/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://brofinance.onrender.com/api/v1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1036082982314-r31gtctp0cauj79c7ab3rq5ksd7apmr1.apps.googleusercontent.com"
       }
     }
   },

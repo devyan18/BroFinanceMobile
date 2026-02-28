@@ -17,6 +17,7 @@ import { authExtApi } from "../services/api.service";
 import { apiClient } from "../utils/api";
 import type { User } from "../types/auth";
 import { colors } from "../constants/theme";
+import Avatar from "../components/Avatar";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -123,7 +124,6 @@ export default function ProfileScreen(props: any) {
     }
   };
 
-  const initials = user?.username?.slice(0, 2).toUpperCase() ?? "?";
   const balancePositive = (user?.balance ?? 0) >= 0;
 
   return (
@@ -212,22 +212,8 @@ export default function ProfileScreen(props: any) {
               marginBottom: 20,
             }}
           >
-            <View
-              style={{
-                width: 68,
-                height: 68,
-                borderRadius: 34,
-                backgroundColor: colors.primary + "25",
-                alignItems: "center",
-                justifyContent: "center",
-                borderWidth: 2,
-                borderColor: colors.primary + "50",
-                marginBottom: 12,
-              }}
-            >
-              <Text style={{ fontSize: 22, fontWeight: "800", color: colors.primary }}>
-                {initials}
-              </Text>
+            <View style={{ marginBottom: 12 }}>
+              <Avatar avatarUrl={user?.avatarUrl} name={user?.username ?? ""} size={68} />
             </View>
             <Text style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>
               @{user?.username}

@@ -21,6 +21,7 @@ import type { Compra } from "../types/compras";
 import { formatMoney, formatDate } from "../utils/formatters";
 import { colors } from "../constants/theme";
 import BottomTabBar from "../components/BottomTabBar";
+import Avatar from "../components/Avatar";
 
 function getTipoDesc(c: Compra): string {
   const t = c.tipo;
@@ -49,8 +50,9 @@ function isSolo(c: Compra): boolean {
   return aid === did;
 }
 
-function getInitials(name: string): string {
-  return name?.slice(0, 2).toUpperCase() ?? "?";
+function getCounterpartAvatarUrl(item: Compra, isIn: boolean): string | undefined {
+  const obj = isIn ? item.deudorId : item.acreedorId;
+  return typeof obj === "object" ? obj.avatarUrl : undefined;
 }
 
 export default function HomeScreen({
@@ -252,31 +254,32 @@ export default function HomeScreen({
       >
         {/* Main row */}
         <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <View
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              backgroundColor: solo
-                ? colors.cardBorder
-                : isIn
-                  ? colors.success + "20"
-                  : colors.error + "20",
-              alignItems: "center",
-              justifyContent: "center",
-              marginRight: 12,
-            }}
-          >
-            <Text
+          {solo ? (
+            <View
               style={{
-                fontSize: 11,
-                fontWeight: "700",
-                color: solo ? colors.textMuted : isIn ? colors.success : colors.error,
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: colors.cardBorder,
+                alignItems: "center",
+                justifyContent: "center",
+                marginRight: 12,
               }}
             >
-              {solo ? "YO" : getInitials(counterpart)}
-            </Text>
-          </View>
+              <Text style={{ fontSize: 11, fontWeight: "700", color: colors.textMuted }}>
+                YO
+              </Text>
+            </View>
+          ) : (
+            <View style={{ marginRight: 12 }}>
+              <Avatar
+                avatarUrl={getCounterpartAvatarUrl(item, isIn)}
+                name={counterpart}
+                size={36}
+                color={isIn ? colors.success : colors.error}
+              />
+            </View>
+          )}
 
           <View style={{ flex: 1 }}>
             <Text

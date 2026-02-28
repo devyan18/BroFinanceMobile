@@ -24,9 +24,7 @@ import type { Compra } from "../types/compras";
 import { formatMoney, formatDate } from "../utils/formatters";
 import { colors } from "../constants/theme";
 
-function getInitials(name: string): string {
-  return name?.slice(0, 2).toUpperCase() ?? "?";
-}
+import Avatar from "../components/Avatar";
 
 function isAcreedorFn(c: Compra, myId: string): boolean {
   const aid = typeof c.acreedorId === "object" ? c.acreedorId._id : c.acreedorId;
@@ -246,23 +244,7 @@ export default function FriendProfileScreen(props: any) {
             }}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 16 }}>
-              {/* Avatar */}
-              <View
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 28,
-                  backgroundColor: colors.primary + "25",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderWidth: 2,
-                  borderColor: colors.primary + "50",
-                }}
-              >
-                <Text style={{ fontSize: 18, fontWeight: "800", color: colors.primary }}>
-                  {getInitials(profileUser.username)}
-                </Text>
-              </View>
+              <Avatar avatarUrl={profileUser.avatarUrl} name={profileUser.username} size={56} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>
                   @{profileUser.username}
