@@ -556,7 +556,7 @@ export default function NewExpenseScreen({
                     })}
 
                     {/* Split equally button */}
-                    {selectedIds.length > 1 && montoTotalNum > 0 && (
+                    {selectedIds.length >= 1 && montoTotalNum > 0 && (
                       <TouchableOpacity
                         onPress={splitEqually}
                         style={{
@@ -579,7 +579,9 @@ export default function NewExpenseScreen({
                             color: colors.primary,
                           }}
                         >
-                          Dividir equitativamente ({selectedIds.length} personas)
+                          {selectedIds.length === 1
+                            ? "Dividir en 2 (50/50)"
+                            : `Dividir equitativamente (${selectedIds.length + 1} personas)`}
                         </Text>
                       </TouchableOpacity>
                     )}

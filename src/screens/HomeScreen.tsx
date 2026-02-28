@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   View,
   Text,
@@ -13,6 +14,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import Swipeable from "react-native-gesture-handler/Swipeable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../context/AuthContext";
@@ -34,6 +36,17 @@ function getAcreedorUsername(c: Compra): string {
 
 function getDeudorUsername(c: Compra): string {
   return typeof c.deudorId === "object" ? c.deudorId.username : "";
+}
+
+function getDeudorId(c: Compra): string {
+  return typeof c.deudorId === "object" ? c.deudorId._id : c.deudorId;
+}
+
+function getCounterpartId(c: Compra, myId: string): string | null {
+  if (isSolo(c)) return null;
+  const aid = getAcreedorId(c);
+  const did = getDeudorId(c);
+  return myId === aid ? did : aid;
 }
 
 function getAcreedorId(c: Compra): string {
@@ -58,7 +71,7 @@ function getCounterpartAvatarUrl(item: Compra, isIn: boolean): string | undefine
 export default function HomeScreen({
   navigation,
 }: {
-  navigation: { navigate: (name: string) => void; goBack: () => void };
+  navigation: { navigate: (name: string, params?: { userId: string }) => void; goBack: () => void };
 }) {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -76,6 +89,7 @@ export default function HomeScreen({
   const [notifyPaymentLoading, setNotifyPaymentLoading] = useState(false);
 
   const [editModalVisible, setEditModalVisible] = useState(false);
+  const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
   const [editCompra, setEditCompra] = useState<Compra | null>(null);
   const [editDescripcion, setEditDescripcion] = useState("");
   const [editMontoTotal, setEditMontoTotal] = useState("");
@@ -94,9 +108,11 @@ export default function HomeScreen({
     }
   }, []);
 
-  useEffect(() => {
-    fetchCompras();
-  }, [fetchCompras]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchCompras();
+    }, [fetchCompras]),
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -141,6 +157,7 @@ export default function HomeScreen({
   };
 
   const handleOpenEdit = (compra: Compra) => {
+    setOpenSwipeId(null);
     setEditCompra(compra);
     setEditDescripcion(compra.descripcion);
     setEditMontoTotal(String(compra.montoTotal));
@@ -210,6 +227,7 @@ export default function HomeScreen({
     const solo = isSolo(item);
     const tipoDesc = getTipoDesc(item);
     const counterpart = isIn ? getDeudorUsername(item) : getAcreedorUsername(item);
+    const counterpartId = getCounterpartId(item, myId);
     const isLoading = actionLoading === item._id;
 
     const isPaid = item.estado === "pagado";
@@ -233,7 +251,7 @@ export default function HomeScreen({
     const showConfirmReject = isPendingPayment && isIn; // acreedor can confirm/reject
     const showEdit = isIn && !isPaid && !isPendingPayment; // acreedor can edit
 
-    return (
+    const cardContent = (
       <View
         style={{
           backgroundColor: isPendingPayment && isIn
@@ -247,7 +265,14 @@ export default function HomeScreen({
             : isPending && !isIn
               ? colors.primary + "40"
               : colors.cardBorder + "60",
-          borderRadius: 12,
+          ...(showEdit && openSwipeId === item._id
+            ? {
+                borderTopLeftRadius: 12,
+                borderBottomLeftRadius: 12,
+                borderTopRightRadius: 0,
+                borderBottomRightRadius: 0,
+              }
+            : { borderRadius: 12 }),
           padding: 12,
           marginBottom: 8,
         }}
@@ -271,14 +296,18 @@ export default function HomeScreen({
               </Text>
             </View>
           ) : (
-            <View style={{ marginRight: 12 }}>
+            <TouchableOpacity
+              onPress={() => counterpartId && navigation.navigate("FriendProfile", { userId: counterpartId })}
+              style={{ marginRight: 12 }}
+              activeOpacity={0.7}
+            >
               <Avatar
                 avatarUrl={getCounterpartAvatarUrl(item, isIn)}
                 name={counterpart}
                 size={36}
                 color={isIn ? colors.success : colors.error}
               />
-            </View>
+            </TouchableOpacity>
           )}
 
           <View style={{ flex: 1 }}>
@@ -330,7 +359,7 @@ export default function HomeScreen({
         </View>
 
         {/* Action buttons */}
-        {(showAcceptReject || showPagar || showConfirmReject || showEdit) && (
+        {(showAcceptReject || showPagar || showConfirmReject) && (
           <View
             style={{
               flexDirection: "row",
@@ -409,27 +438,6 @@ export default function HomeScreen({
               </TouchableOpacity>
             )}
 
-            {showEdit && (
-              <TouchableOpacity
-                onPress={() => handleOpenEdit(item)}
-                style={{
-                  paddingHorizontal: 12,
-                  paddingVertical: 7,
-                  borderRadius: 8,
-                  borderWidth: 1,
-                  borderColor: colors.cardBorder,
-                  alignItems: "center",
-                  flexDirection: "row",
-                  gap: 4,
-                }}
-              >
-                <Ionicons name="pencil-outline" size={13} color={colors.textSecondary} />
-                <Text style={{ fontSize: 12, fontWeight: "600", color: colors.textSecondary }}>
-                  Editar
-                </Text>
-              </TouchableOpacity>
-            )}
-
             {showConfirmReject && (
               <>
                 <TouchableOpacity
@@ -481,6 +489,37 @@ export default function HomeScreen({
         )}
       </View>
     );
+
+    if (showEdit) {
+      return (
+        <Swipeable
+          onSwipeableOpen={() => setOpenSwipeId(item._id)}
+          onSwipeableClose={() => setOpenSwipeId((prev) => (prev === item._id ? null : prev))}
+          renderRightActions={() => (
+            <TouchableOpacity
+              onPress={() => handleOpenEdit(item)}
+              style={{
+                justifyContent: "center",
+                alignItems: "center",
+                backgroundColor: colors.primary,
+                width: 80,
+                marginBottom: 8,
+                borderTopRightRadius: 12,
+                borderBottomRightRadius: 12,
+              }}
+            >
+              <Ionicons name="pencil-outline" size={22} color="#fff" />
+              <Text style={{ fontSize: 12, fontWeight: "600", color: "#fff", marginTop: 4 }}>
+                Editar
+              </Text>
+            </TouchableOpacity>
+          )}
+        >
+          {cardContent}
+        </Swipeable>
+      );
+    }
+    return cardContent;
   };
 
   const balance = user?.balance ?? 0;
@@ -524,13 +563,14 @@ export default function HomeScreen({
 
           <TouchableOpacity
             onPress={() => navigation.navigate("Profile")}
-            style={{
-              padding: 8,
-              borderRadius: 8,
-              backgroundColor: colors.cardBorder + "40",
-            }}
+            style={{ padding: 2 }}
+            activeOpacity={0.7}
           >
-            <Ionicons name="person-circle-outline" size={22} color={colors.textSecondary} />
+            <Avatar
+              name={user?.username ?? "U"}
+              avatarUrl={user?.avatarUrl}
+              size={36}
+            />
           </TouchableOpacity>
         </View>
       </View>
