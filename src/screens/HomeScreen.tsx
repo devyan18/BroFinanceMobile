@@ -8,6 +8,10 @@ import {
   ActivityIndicator,
   Modal,
   Share,
+  TextInput,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -69,6 +73,14 @@ export default function HomeScreen({
   const [payError, setPayError] = useState<string | null>(null);
   const [notifyPaymentLoading, setNotifyPaymentLoading] = useState(false);
 
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [editCompra, setEditCompra] = useState<Compra | null>(null);
+  const [editDescripcion, setEditDescripcion] = useState("");
+  const [editMontoTotal, setEditMontoTotal] = useState("");
+  const [editMontoDeudor, setEditMontoDeudor] = useState("");
+  const [editTipoId, setEditTipoId] = useState("");
+  const [editLoading, setEditLoading] = useState(false);
+
   const fetchCompras = useCallback(async () => {
     try {
       const res = await comprasApi.getAll(1, 100);
@@ -126,6 +138,35 @@ export default function HomeScreen({
     setPayAcreedorId(null);
   };
 
+  const handleOpenEdit = (compra: Compra) => {
+    setEditCompra(compra);
+    setEditDescripcion(compra.descripcion);
+    setEditMontoTotal(String(compra.montoTotal));
+    setEditMontoDeudor(String(compra.montoDeudor));
+    setEditTipoId(typeof compra.tipo === "object" ? compra.tipo._id : compra.tipo);
+    setEditModalVisible(true);
+  };
+
+  const handleEditCompra = async () => {
+    if (!editCompra) return;
+    setEditLoading(true);
+    try {
+      const res = await comprasApi.update(editCompra._id, {
+        descripcion: editDescripcion,
+        montoTotal: parseFloat(editMontoTotal),
+        montoDeudor: parseFloat(editMontoDeudor),
+      });
+      if (res.success) {
+        setEditModalVisible(false);
+        setEditCompra(null);
+        await fetchCompras();
+      }
+    } catch {
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
   const shareCbu = () => {
     if (payResult?.cbu) {
       Share.share({ message: payResult.cbu, title: "CBU / CVU" });
@@ -145,9 +186,17 @@ export default function HomeScreen({
     }
   };
 
+  const [sectorTab, setSectorTab] = useState<"todos" | "roomies" | "personal">("todos");
+
+  const comprasFiltradas = compras.filter((c) => {
+    if (sectorTab === "personal") return isSolo(c);
+    if (sectorTab === "roomies") return !isSolo(c);
+    return true;
+  });
+
   const totalOwed = compras
     .filter((c) => !isSolo(c) && isAcreedor(c, user?._id ?? ""))
-    .reduce((sum, c) => sum + c.montoDeudor, 0);
+    .reduce((sum, c) => sum + c.montoAcreedor, 0);
 
   const totalOwing = compras
     .filter((c) => !isSolo(c) && !isAcreedor(c, user?._id ?? ""))
@@ -180,6 +229,7 @@ export default function HomeScreen({
     const showAcceptReject = isPending && !isIn; // deudor can accept/reject
     const showPagar = isActive && !isIn && !solo; // deudor opens pay modal (CBU)
     const showConfirmReject = isPendingPayment && isIn; // acreedor can confirm/reject
+    const showEdit = isIn && !isPaid && !isPendingPayment; // acreedor can edit
 
     return (
       <View
@@ -272,12 +322,12 @@ export default function HomeScreen({
             }}
           >
             {amountPrefix}
-            {formatMoney(isIn || solo ? item.montoDeudor : item.montoDeudor)}
+            {formatMoney(isIn || solo ? item.montoAcreedor : item.montoDeudor)}
           </Text>
         </View>
 
         {/* Action buttons */}
-        {(showAcceptReject || showPagar || showConfirmReject) && (
+        {(showAcceptReject || showPagar || showConfirmReject || showEdit) && (
           <View
             style={{
               flexDirection: "row",
@@ -352,6 +402,27 @@ export default function HomeScreen({
                 <Ionicons name="card-outline" size={14} color={colors.primary} />
                 <Text style={{ fontSize: 12, fontWeight: "600", color: colors.primary }}>
                   Pagar
+                </Text>
+              </TouchableOpacity>
+            )}
+
+            {showEdit && (
+              <TouchableOpacity
+                onPress={() => handleOpenEdit(item)}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  borderColor: colors.cardBorder,
+                  alignItems: "center",
+                  flexDirection: "row",
+                  gap: 4,
+                }}
+              >
+                <Ionicons name="pencil-outline" size={13} color={colors.textSecondary} />
+                <Text style={{ fontSize: 12, fontWeight: "600", color: colors.textSecondary }}>
+                  Editar
                 </Text>
               </TouchableOpacity>
             )}
@@ -526,6 +597,29 @@ export default function HomeScreen({
         </View>
       </View>
 
+      {/* Sector tabs */}
+      <View style={{ flexDirection: "row", paddingHorizontal: 16, paddingVertical: 8, gap: 6 }}>
+        {(["todos", "roomies", "personal"] as const).map((tab) => (
+          <TouchableOpacity
+            key={tab}
+            onPress={() => setSectorTab(tab)}
+            style={{
+              flex: 1,
+              paddingVertical: 7,
+              borderRadius: 9,
+              alignItems: "center",
+              backgroundColor: sectorTab === tab ? colors.primary : colors.card,
+              borderWidth: 1,
+              borderColor: sectorTab === tab ? colors.primary : colors.cardBorder + "60",
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: "600", color: sectorTab === tab ? "#fff" : colors.textSecondary }}>
+              {tab === "todos" ? "Todos" : tab === "roomies" ? "Roomies" : "Personal"}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       {/* Lista */}
       {loading ? (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
@@ -533,12 +627,12 @@ export default function HomeScreen({
         </View>
       ) : (
         <FlatList
-          data={compras}
+          data={comprasFiltradas}
           renderItem={renderItem}
           keyExtractor={(item) => item._id}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 8 }}
           ListHeaderComponent={
-            compras.length > 0 ? (
+            comprasFiltradas.length > 0 ? (
               <Text
                 style={{
                   fontSize: 12,
@@ -746,6 +840,143 @@ export default function HomeScreen({
             ) : null}
           </View>
         </View>
+      </Modal>
+
+      {/* Edit Modal */}
+      <Modal
+        visible={editModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setEditModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          behavior="padding"
+          keyboardVerticalOffset={Platform.OS === "android" ? 20 : 0}
+          style={{ flex: 1 }}
+        >
+          <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" }}>
+            <TouchableOpacity style={{ flex: 1 }} onPress={() => setEditModalVisible(false)} activeOpacity={1} />
+            <View
+              style={{
+                backgroundColor: colors.card,
+                borderTopLeftRadius: 20,
+                borderTopRightRadius: 20,
+                padding: 20,
+                paddingBottom: 20 + (insets.bottom || 16),
+              }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+                <Text style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>Editar gasto</Text>
+                <TouchableOpacity onPress={() => setEditModalVisible(false)} hitSlop={12}>
+                  <Ionicons name="close" size={24} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+
+              {editCompra && !isSolo(editCompra) && (
+                <View
+                  style={{
+                    backgroundColor: colors.primary + "15",
+                    borderWidth: 1,
+                    borderColor: colors.primary + "40",
+                    borderRadius: 10,
+                    padding: 10,
+                    marginBottom: 14,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, color: colors.primary }}>
+                    Al editar un gasto aceptado, el deudor deberá volver a aceptarlo.
+                  </Text>
+                </View>
+              )}
+
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                <Text style={{ fontSize: 11, fontWeight: "600", color: colors.textMuted, marginBottom: 6, textTransform: "uppercase" }}>
+                  Descripción
+                </Text>
+                <TextInput
+                  value={editDescripcion}
+                  onChangeText={setEditDescripcion}
+                  style={{
+                    backgroundColor: colors.inputBg,
+                    borderWidth: 1,
+                    borderColor: colors.cardBorder,
+                    borderRadius: 10,
+                    padding: 12,
+                    fontSize: 14,
+                    color: colors.text,
+                    marginBottom: 14,
+                  }}
+                />
+
+                <Text style={{ fontSize: 11, fontWeight: "600", color: colors.textMuted, marginBottom: 6, textTransform: "uppercase" }}>
+                  Monto total ($)
+                </Text>
+                <TextInput
+                  value={editMontoTotal}
+                  onChangeText={setEditMontoTotal}
+                  keyboardType="decimal-pad"
+                  style={{
+                    backgroundColor: colors.inputBg,
+                    borderWidth: 1,
+                    borderColor: colors.cardBorder,
+                    borderRadius: 10,
+                    padding: 12,
+                    fontSize: 14,
+                    color: colors.text,
+                    fontVariant: ["tabular-nums"],
+                    marginBottom: 14,
+                  }}
+                />
+
+                {editCompra && !isSolo(editCompra) && (
+                  <>
+                    <Text style={{ fontSize: 11, fontWeight: "600", color: colors.textMuted, marginBottom: 6, textTransform: "uppercase" }}>
+                      Monto que debe el deudor ($)
+                    </Text>
+                    <TextInput
+                      value={editMontoDeudor}
+                      onChangeText={setEditMontoDeudor}
+                      keyboardType="decimal-pad"
+                      style={{
+                        backgroundColor: colors.inputBg,
+                        borderWidth: 1,
+                        borderColor: colors.cardBorder,
+                        borderRadius: 10,
+                        padding: 12,
+                        fontSize: 14,
+                        color: colors.text,
+                        fontVariant: ["tabular-nums"],
+                        marginBottom: 14,
+                      }}
+                    />
+                  </>
+                )}
+
+                <TouchableOpacity
+                  onPress={handleEditCompra}
+                  disabled={editLoading || !editDescripcion || !editMontoTotal}
+                  style={{
+                    backgroundColor: editLoading || !editDescripcion || !editMontoTotal
+                      ? colors.cardBorder
+                      : colors.primary,
+                    paddingVertical: 14,
+                    borderRadius: 12,
+                    alignItems: "center",
+                    marginTop: 4,
+                  }}
+                >
+                  {editLoading ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <Text style={{ color: "#fff", fontWeight: "700", fontSize: 15 }}>
+                      Guardar cambios
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </ScrollView>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <BottomTabBar active="home" navigation={navigation} />

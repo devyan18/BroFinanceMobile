@@ -156,7 +156,8 @@ export default function NewExpenseScreen({
 
   const splitEqually = () => {
     if (selectedIds.length === 0 || montoTotalNum <= 0) return;
-    const each = (montoTotalNum / selectedIds.length).toFixed(2);
+    // +1 para incluir la parte del acreedor
+    const each = (montoTotalNum / (selectedIds.length + 1)).toFixed(2);
     setDeudores((prev) => {
       const next: Record<string, string> = {};
       Object.keys(prev).forEach((id) => { next[id] = each; });
@@ -276,12 +277,13 @@ export default function NewExpenseScreen({
       </View>
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         style={{ flex: 1 }}
+        keyboardVerticalOffset={Platform.OS === "android" ? 20 : 0}
       >
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
           keyboardShouldPersistTaps="handled"
         >
           {error ? (

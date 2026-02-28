@@ -3,7 +3,7 @@ import type { ApiResponse } from "../types/auth";
 
 import { API_BASE_URL } from "../config";
 
-const TIMEOUT_MS = 15000; // 15s — Render free tier puede tardar hasta ~30s en el cold start
+const TIMEOUT_MS = 30000; // 30s — backend local puede tardar en responder
 
 function fetchWithTimeout(url: string, options: RequestInit): Promise<Response> {
   const controller = new AbortController();

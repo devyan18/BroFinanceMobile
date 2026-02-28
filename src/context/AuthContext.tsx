@@ -9,6 +9,7 @@ import type {
   RegisterCredentials,
 } from "../types/auth";
 import { authApi } from "../services/api.service";
+import { registerForPushNotifications } from "../utils/notifications";
 
 type AuthContextType = {
   user: User | null | undefined;
@@ -41,6 +42,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const res = await apiClient.get<{ user: User }>("/auth/me");
       if (res.success && res.data) {
         setUser(res.data.user);
+        // Re-register push token in case it changed
+        registerForPushNotifications().catch(() => {});
       } else {
         await removeTokens();
         setUser(null);
@@ -64,6 +67,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     await setTokens(tokens.accessToken, tokens.refreshToken);
     await AsyncStorage.setItem("user", JSON.stringify(u));
     setUser(u);
+    // Register push token after login (fire and forget)
+    registerForPushNotifications().catch(() => {});
   };
 
   const register = async (credentials: RegisterCredentials) => {
@@ -73,6 +78,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     await setTokens(tokens.accessToken, tokens.refreshToken);
     await AsyncStorage.setItem("user", JSON.stringify(u));
     setUser(u);
+    // Register push token after register (fire and forget)
+    registerForPushNotifications().catch(() => {});
   };
 
   const logout = async () => {

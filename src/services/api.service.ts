@@ -21,6 +21,12 @@ export const authApi = {
     apiClient.post<AuthResponse>("/auth/local/sign-in", { identifier: c.identifier, password: c.password }, false),
   getMe: () => apiClient.get<{ user: User }>("/auth/me"),
   signOut: () => apiClient.post<null>("/auth/sign-out", {}),
+  changePassword: (oldPassword: string, newPassword: string) =>
+    apiClient.post<null>("/auth/change-password", { oldPassword, newPassword }),
+  forgotPassword: (email: string) =>
+    apiClient.post<null>("/auth/forgot-password", { email }, false),
+  resetPassword: (userId: string, token: string, newPassword: string) =>
+    apiClient.post<null>("/auth/reset-password", { userId, token, newPassword }, false),
 };
 
 export const comprasApi = {
@@ -34,6 +40,8 @@ export const comprasApi = {
     apiClient.post<Compra>("/compras", data),
   createBatch: (data: CreateCompraBatchInput) =>
     apiClient.post<Compra[]>("/compras/batch", data),
+  update: (id: string, data: { descripcion?: string; montoTotal?: number; montoDeudor?: number; tipo?: string }) =>
+    apiClient.patch<Compra>(`/compras/${id}`, data),
   accept: (id: string) => apiClient.patch<Compra>(`/compras/${id}/accept`, {}),
   reject: (id: string) => apiClient.patch<Compra>(`/compras/${id}/reject`, {}),
   requestPayment: (id: string) => apiClient.patch<Compra>(`/compras/${id}/request-payment`, {}),
